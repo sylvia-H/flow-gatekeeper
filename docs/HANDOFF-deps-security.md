@@ -1,5 +1,12 @@
 # 交接：`fix/20261226-deps-security` 的 Docker 驗收
 
+> **已完成：第 3 節 Docker 驗收通過（2026-12-26，Windows 11、Docker 29.10.2、Compose 5.8.1、Node 26.15.1）。** 第 4 節不適用；第 5 節第 2～4 步（推送、PR、合併）尚未做。以下內文保留撰寫時原貌。
+>
+> - 驗收前併入 `origin/develop`（`5cbb54a`），並把 `packageManager` 升到 pnpm **10.34.10**（`0821294`；取代文中的 10.34.5）。pnpm 以 `npx pnpm@10.34.10` 取用，未裝 corepack。
+> - 3.1：三個映像 build 成功；`seed` `Exited (0)`，其餘 healthy、重啟 0 次；Redis 7.4.12、MongoDB 7.0.50；`http://localhost:8080` 回 200，WebSocket 持續收到 `machine/data`。**未做人工畫面檢查。** api／worker 映像的套件版本全部在 `pnpm-lock.yaml` 內。
+> - 3.2：api 14/14、worker 35/35，沒有 skip。3.3：e2e 6 檔 14/14。
+> - 另跑 `contract:lint`、`typecheck`、`lint`、`test`、`build` 通過；`pnpm audit` 剩 4 個 moderate（CI 的 `--prod --audit-level=high` exit 0）。
+
 寫於 2026-12-26。給 repo 擁有者與接手的 Claude session，在另一台有 Docker 的機器上接續。
 先讀 repo 根的 `CLAUDE.md`。**第 3 節沒全過，不要併進 `develop`。**
 
