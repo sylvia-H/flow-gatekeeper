@@ -250,7 +250,7 @@ flow-gatekeeper/
 | 工具 | 建議版本 | 用途 | 確認指令 |
 | --- | --- | --- | --- |
 | Git | 最新穩定版 | branch、commit、Spec Kit feature flow | `git -v` |
-| Node.js | 22（以 repo 根 `.nvmrc` 為準，CI 同讀此檔；root `engines` 要求 `>=22.12`（Vite 7／plugin-vue 6 的最低需求）；Dockerfile 另釘 `node:22.23.4-alpine`（2026-10-23 由 22.23.3 升級），同屬 22 線且滿足 engines，三者關係見 §15.6 技術棧升級小節） | web/api/worker runtime | `node -v` |
+| Node.js | 26（以 repo 根 `.nvmrc`（26.15.1）為準，CI 同讀此檔；root `engines` 要求 `>=26`；Dockerfile 釘 `node:26.15.1-alpine`，2026-12-26 由 22 線升級，見 §15.6「Node 26 與相依資安修補」） | web/api/worker runtime | `node -v` |
 | pnpm | 10（以 root `package.json` 的 `packageManager` 為準，現釘 `pnpm@10.34.5`；`corepack enable` 自動取得） | monorepo workspace | `pnpm -v` |
 | Docker Desktop | 最新穩定版 | Redis + MongoDB | `docker -v` |
 | uv | 最新穩定版 | 安裝 Spec Kit CLI | `uv --version` |
@@ -284,7 +284,7 @@ corepack enable   # 依 root package.json 的 packageManager 取得對應 pnpm�
 pnpm -v
 ```
 
-使用 Node 22（版本單一來源為 repo 根的 `.nvmrc`，CI 以 `node-version-file: .nvmrc` 讀取、Dockerfile 用 `node:22.23.4-alpine`（tag＋digest 雙釘）；root `engines.node` 要求 `>=22.12`，本機 22 線請用 22.12 以上）。若你用 nvm/nvs/fnm，先切好版本再初始化專案。PATH 上沒有 `pnpm` 時，可一律改用 `corepack pnpm <指令>`。
+使用 Node 26（版本單一來源為 repo 根的 `.nvmrc`，CI 以 `node-version-file: .nvmrc` 讀取、Dockerfile 用 `node:26.15.1-alpine`（tag＋digest 雙釘）；root `engines.node` 要求 `>=26`）。若你用 nvm/nvs/fnm，先切好版本再初始化專案。PATH 上沒有 `pnpm` 時，可一律改用 `corepack pnpm <指令>`（Node 25 起須先 `npm install -g corepack`）。
 
 > 由來：起草時建議 Node 24 LTS、CI 範例寫 Node 20，三處不一致；2026-09-27 審查修復統一為 22 並以 `.nvmrc` 為單一來源（已落地）。
 
@@ -2940,7 +2940,7 @@ git checkout -b 007-worker-process-supervision   # 或依當時排定的 feature
    「可觀察的示警」還是要搭配重啟機制？
 5. **in-flight job 重派的驗證方式**：worker 崩潰重啟後，BullMQ 的 `stalled` 機制與 `attempts` 是否已足以讓
    當時 in-flight 的 job 被重派？需設計可重現的驗證場景（本專案 `concurrency: 2`、有 limiter）。
-6. **image 基底與建置細節**：Node 基底（`node:24-alpine`？——已定案為 Node 22 alpine，與 `.nvmrc` 同源；2026-09 起釘為 `node:22.23.3-alpine@sha256:…`（**已變更**（2026-10-23）：改釘 `22.23.4-alpine`，見 §15.6「相依套件資安修補」））、workspace 依賴裁剪方式（`pnpm deploy` vs
+6. **image 基底與建置細節**：Node 基底（`node:24-alpine`？——已定案為 Node 22 alpine，與 `.nvmrc` 同源；2026-09 起釘為 `node:22.23.3-alpine@sha256:…`（**已變更**（2026-10-23）：改釘 `22.23.4-alpine`，見 §15.6「相依套件資安修補」；**已變更**（2026-12-26）：改為 `26.15.1-alpine`，見 §15.6「Node 26 與相依資安修補」））、workspace 依賴裁剪方式（`pnpm deploy` vs
    filtered install）、`.dockerignore` 範圍、建置產物與 `tsx` 的取捨（容器內跑 `node dist/main.js` 而非 `tsx`）。
 
 ### 13.7 初步技術方向
@@ -3236,6 +3236,7 @@ feature 各自的範圍紀律。記錄在此，待三部曲收尾後再決定是
 | 15 | `fix/20261022-ui-steps-heading` | （以 `git log --first-parent --merges` 為準） | 013 UI 待辦：AI 診斷面板進行中的步驟清單加小標「處理步驟」並以分隔線與原始串流隔開 | 處理步驟小標 |
 | 16 | `docs/20261022-adr003-review` | （以 `git log --first-parent --merges` 為準） | 使用者覆核 ADR-003 代理裁決第 1、9、17、63 條與 §7.1；憲章 1.6.1（Principle III 補列 `GET /diagnoses/:jobId`） | ADR-003 覆核與憲章 1.6.1 |
 | 17 | `fix/20261023-deps-security` | （以 `git log --first-parent --merges` 為準） | 相依套件資安修補（proxy-addr critical、vite、vitest 4.1.12、source-map-js、qs、postcss-selector-parser、fast-copy）與 `node:22.23.4-alpine` 基底映像；CI 加 `pnpm audit --prod --audit-level=high` | 相依套件資安修補 |
+| 18 | `fix/20261226-deps-security` | （以 `git log --first-parent --merges` 為準） | Node 26 升級、mongodb 7／happy-dom 21 與其他 critical／high 相依修補、mongo 7.0.50／redis 7.4.12 映像 | Node 26 與相依資安修補 |
 
 之後的維護分支落地時，MUST 在本表補一列並在下方新增對應小節。改動跨 feature 現況的 SDD feature 也在本節末尾新增小節（目前為「013 UI 全面改版」與「012-lite 串流韌性」；後者的完整藍圖與落地摘要在 §15.7），但不列入本表。
 
@@ -3537,6 +3538,11 @@ feature 各自的範圍紀律。記錄在此，待三部曲收尾後再決定是
   - **braces 公告已撤銷**：`braces` 3.0.3 的 GHSA-vfj7-8cjw-p6xm 已於 2026-10-23 撤銷（`withdrawn_at` 2026-10-23T12:53:02Z，summary 為「Withdrawn Advisory」；pnpm audit 顯示的 patched `<0.0.0` 是 npm「無修正版」的慣例，撤銷與否以 `withdrawn_at` 判斷）；`pnpm audit` 在 registry 更新前仍可能列出（high），非實際弱點。2026-10-23 稍後 registry 已同步，本機 `pnpm audit` 已為 0。路徑為 `@stoplight/spectral-cli` → fast-glob → micromatch，以及 tailwindcss 3.4.19 → chokidar 3.6.0／micromatch 4.0.8／fast-glob 3.3.3，用於建置與開發期（tailwind、contract:lint，含 `apps/web` 的 `vite build`、dev server 與 web Dockerfile 的 builder stage）。spectral-cli 保留（使用者先前裁決，不改 dlx）。
 - **CI 加 prod audit 門檻**（合併門第 1 輪 L7，使用者裁決放進本分支；第 2 輪使用者裁決拆成獨立 job）：`ci.yml` 新增與 `check` 並行的 `audit` job（checkout → pnpm/action-setup → setup-node 讀 `.nvmrc` → `pnpm audit --prod --audit-level=high`；permissions `contents: read`、concurrency 與觸發沿用 workflow 層級設定，`timeout-minutes: 10`）。第 3 輪使用者裁決拿掉依賴安裝與 setup-node 的 `cache: pnpm`：pnpm audit 只讀 `pnpm-lock.yaml`，lockfile 能否安裝由並行的 check job 驗證；本機在沒有 `node_modules` 的 `git archive` 匯出目錄實跑 `pnpm audit --prod --audit-level=high` 為 0、exit 0，防止新的 prod 依賴把 critical／high 帶進正式環境。只看 prod 依賴、只擋 high 以上：dev-only 的公告（例如已撤銷但 registry 仍列出的 braces）不會擋；獨立 job 與 check 並行，紅燈時一眼看出是資安門檻而非測試失敗。既有 prod 依賴出新公告時也會紅燈；先升級或加 override，確定誤報（例如公告已撤銷但 registry 未更新）時用 `pnpm.auditConfig.ignoreGhsas` 並附理由與移除條件。**不加 `--ignore-registry-errors`**：registry 故障時寧可紅燈、用 workflow_dispatch 重跑，也不悄悄跳過檢查——跳過時 CI 綠燈卻沒做過 audit，看不出差別。本機 2026-10-23 實跑結果為 `No known vulnerabilities found`、exit 0。README「一鍵全檢」與 ADR-002 §6.5.1 的 INF-8 餘項同步。
 - **驗證**（Node 22.23.4）：`pnpm check`（contract:lint、typecheck、lint、五套件＋e2e harness 單元測試 2551 支）、`pnpm test:coverage`（148 檔、2520 支，門檻通過）、`pnpm build`、`pnpm test:e2e`（6 檔、14 場景，映像以 `node:22.23.4-alpine` 重建）全數通過。lockfile 另有 `@jridgewell/sourcemap-codec` 1.5.5 → 1.6.0 的去重（升級 vite／vitest 時的連帶變動）。
+
+**Node 26 與相依資安修補**（`fix/20261226-deps-security`，自 `develop` `8241c97`，2026-12-26；變更明細見 `CHANGELOG.md` `[Unreleased]`）：
+
+- **做了什麼**：Node 22 → 26（`.nvmrc` 26.15.1、`engines >=26`、`@types/node ~26`、三份 Dockerfile 改 `node:26.15.1-alpine`）；Node 25 起官方映像不內附 corepack，Dockerfile 改先 `npm install -g corepack@0.37.0`。`mongodb` 6 → 7、`happy-dom` 20 → 21 修 critical／high，其餘以同主版號升級與 `pnpm.overrides` 修補；`mongo` 7.0.43 → 7.0.50、`redis` 7.4.11 → 7.4.12。pnpm 維持 10.34.5（GHSA-jg5c-8mvg-5wph 只影響 12.0.0～12.9.x）。
+- **帶著的 moderate**：`minimatch` 10.x、`glob` 13.x、`cron-parser` 4.x 的修正版都要跨主版號，本次不處理。
 
 **013 UI 全面改版**（SDD feature `013-ui-redesign`，spec／plan／tasks 見 `specs/013-ui-redesign/`；屬 SDD feature 而非維護分支，不列入上表；變更明細見 `CHANGELOG.md` `[2.0.0]`）：
 

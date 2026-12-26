@@ -43,8 +43,12 @@ SDD feature `012-stream-resilience`（012-lite 串流韌性，自 `develop` `e1c
 
 維護分支 `fix/20261023-deps-security`（自 `develop` `f7a7396`）：相依套件與 Node 基底映像的資安修補（2026-10-23 audit）；現況摘要見指南 §15.6「相依套件資安修補」。
 
+維護分支 `fix/20261226-deps-security`（自 `develop` `8241c97`）：Node 26 升級與相依資安修補；現況摘要見指南 §15.6「Node 26 與相依資安修補」。
+
 ### 相容性注意（升級前必讀）
 
+- **Node 最低版本改為 26**（`engines.node >=26`，`.nvmrc` 26.15.1）：host 直跑需換 Node 26；Node 25 起不內附 corepack，需先 `npm install -g corepack`。容器部署需重建映像。
+- **MongoDB driver 6 → 7**（api／worker）：伺服器仍用 MongoDB 7.0；自訂的 `MONGO_URL` 若用到 driver 7 已移除或變更的連線選項，升級前需確認。
 - **`ai/done` 可重複、可遺失**（契約 1.4.0，ADR-003 D3）：同一 jobId 再執行（stalled 重派、重試）時會再送一則 `ai/done`，通常帶相同結果；罕見的殘餘情況（ADR-003 §4：停頓剛好落在取鎖之後、送出 LLM 請求之前）下再執行可能帶不同結果，client 以先收到者為準，Pub/Sub 斷線時也可能收不到。權威完成是帶 `result` 的 `job/status: completed`。**自寫 WS client MUST 以 jobId 去重**、以收到的第一個完成為準；只認 `ai/done` 的 client 會把同一結果顯示兩次，或在 Pub/Sub 斷線時永遠等不到結果。
 - **`job/status` 新增 optional 欄位**（契約 1.4.0）：`attempt`（＝`attemptsMade + 1`）、`execution`（＝`attemptsStarted`，重試、stalled 重派與限流延後都會遞增）、`reason`（開放字串，已知值 `"stalled"`）、`cached`；`completed` 帶通過 schema 的 `result` 與 `cached`。以封閉 schema（不允許多餘欄位）驗 `job/status` 的自寫 client 需放寬；`reason` 刻意用開放字串，日後新增值不會讓舊 client 丟掉整則訊息。
 - **BullMQ job 的 `progress` 改為物件**：worker 改以 `{ value, attempt, execution }`（`DiagnosisJobProgress`）呼叫 `updateProgress`，`returnvalue` 改存 `{ result, cached }`。直接讀 BullMQ job hash（管理介面、腳本）看 progress 的人會看到物件而不是數字；api relay 同時接受數字（舊版 worker）。
@@ -93,6 +97,7 @@ SDD feature `012-stream-resilience`（012-lite 串流韌性，自 `develop` `e1c
 
 ### Security
 
+- **相依套件資安修補**（`fix/20261226-deps-security`，2026-12-26 `pnpm audit`：critical 3／high 9／moderate 13／low 2 → moderate 4）：`mongodb` 6.21.0 → **7.10.1**、`happy-dom` 20.14.5 → **21.0.4**、`zod` 4.6.7、`vite` 7.3.8、`ws` 8.23.4、`@nestjs/platform-express` 11.2.15（multer 2.5.0）；overrides 補 `body-parser`、`cross-spawn`、`fast-uri`、`terser`、`semver`、`glob`，調高 `qs`、`postcss-selector-parser`；Node 基底 `26.15.1-alpine`、`mongo:7.0.50`、`redis:7.4.12-alpine`。剩餘 moderate（`minimatch`、`glob`、`cron-parser`）的修正版需跨主版號，本次不處理。
 - **相依套件資安修補**（`fix/20261023-deps-security`，2026-10-23 `pnpm audit`：critical 1／high 3／moderate 10／low 1 → 0（braces 公告 GHSA-vfj7-8cjw-p6xm 已撤銷，registry 更新前曾列為 high 1））：
   - **執行期**：`proxy-addr` 2.0.7 → **2.0.8**（critical GHSA-jqcg-44mw-7w3h，經 `@nestjs/platform-express` → express，IPv4-mapped IPv6 可偽造 trust 子網的來源 IP），以 root `pnpm.overrides` 設下限，與既有 postcss／nanoid 同法。
   - **建置與開發工具**：`vite` 7.3.6 → **7.3.7**（apps/web，high GHSA-587h-7wmj-h5pm 等 5 項）、`vitest`／`@vitest/coverage-v8` 4.1.11 → **4.1.12**（root 與六個子專案共七份 `package.json`；帶入 `@vitest/mocker` 4.1.12，moderate 2 項；同主版號）；overrides 另加 `source-map-js` → **1.2.2**（high，經 `@vitest/coverage-v8`，以及經 postcss 與 `@vue/compiler-*` 進 `vite build`）、`fast-copy` 4.0.4 → **4.2.0**（moderate GHSA-jggr-w7fw-pc2j，經 `packages/shared` 的 devDependency `pino-pretty`，只用於 dev 的 pretty log；prod 映像以 `pnpm deploy --prod` 建置、不含它；override 只比對 4.0.x）、`qs` → **6.16.0**（moderate 3 項，經 `@stryker-mutator/core`）、`postcss-selector-parser` → **7.1.6**（moderate GHSA-rj75-hqrm-r3gf，經 tailwindcss 3；tailwind 3 宣告 `^6.1.2`，6.x 線沒有修正版，override 跨主版號——`apps/web` 的 `vite build` 產物在 override 前後逐位元組相同）。
