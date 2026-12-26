@@ -48,6 +48,7 @@ SDD feature `012-stream-resilience`（012-lite 串流韌性，自 `develop` `e1c
 ### 相容性注意（升級前必讀）
 
 - **Node 最低版本改為 26**（`engines.node >=26`，`.nvmrc` 26.15.1）：host 直跑需換 Node 26；Node 25 起不內附 corepack，需先 `npm install -g corepack`。容器部署需重建映像。
+- **pnpm 10.34.5 → 10.34.10**（`packageManager` 釘版）：修 pnpm 內含 `cross-spawn` 的 Windows 指令注入（GHSA-ghv9-86vm-4v8m）。用 corepack 的環境會自動取得新版。
 - **MongoDB driver 6 → 7**（api／worker）：伺服器仍用 MongoDB 7.0；自訂的 `MONGO_URL` 若用到 driver 7 已移除或變更的連線選項，升級前需確認。
 - **`ai/done` 可重複、可遺失**（契約 1.4.0，ADR-003 D3）：同一 jobId 再執行（stalled 重派、重試）時會再送一則 `ai/done`，通常帶相同結果；罕見的殘餘情況（ADR-003 §4：停頓剛好落在取鎖之後、送出 LLM 請求之前）下再執行可能帶不同結果，client 以先收到者為準，Pub/Sub 斷線時也可能收不到。權威完成是帶 `result` 的 `job/status: completed`。**自寫 WS client MUST 以 jobId 去重**、以收到的第一個完成為準；只認 `ai/done` 的 client 會把同一結果顯示兩次，或在 Pub/Sub 斷線時永遠等不到結果。
 - **`job/status` 新增 optional 欄位**（契約 1.4.0）：`attempt`（＝`attemptsMade + 1`）、`execution`（＝`attemptsStarted`，重試、stalled 重派與限流延後都會遞增）、`reason`（開放字串，已知值 `"stalled"`）、`cached`；`completed` 帶通過 schema 的 `result` 與 `cached`。以封閉 schema（不允許多餘欄位）驗 `job/status` 的自寫 client 需放寬；`reason` 刻意用開放字串，日後新增值不會讓舊 client 丟掉整則訊息。

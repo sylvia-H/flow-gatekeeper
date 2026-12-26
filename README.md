@@ -580,7 +580,7 @@ flow-gatekeeper/
 
 ### 軌道 A — 開發模式（日常開發，熱重載）
 
-**前置需求**：Node.js 26（版本以 repo 根的 `.nvmrc` 為準，root `engines` 要求 `>=26`；用 nvm／fnm 可直接讀它）、pnpm 10（`packageManager` 釘選 `pnpm@10.34.5`）、Docker Desktop（跑 Redis 7 + MongoDB 7）、一組 Gemini API key（選用，僅診斷會用到；留空也能跑，見「[注意事項](#注意事項)」）。
+**前置需求**：Node.js 26（版本以 repo 根的 `.nvmrc` 為準，root `engines` 要求 `>=26`；用 nvm／fnm 可直接讀它）、pnpm 10（`packageManager` 釘選 `pnpm@10.34.10`）、Docker Desktop（跑 Redis 7 + MongoDB 7）、一組 Gemini API key（選用，僅診斷會用到；留空也能跑，見「[注意事項](#注意事項)」）。
 
 > PATH 上沒有 `pnpm` 時，先執行一次 `npm install -g corepack` 再 `corepack enable`（Node 25 起不再內附 corepack；依 root `package.json` 的 `packageManager` 取得對應 pnpm）。`corepack pnpm <指令>` 只適用於**單一套件**指令（如 `corepack pnpm --filter @flow-gatekeeper/api test`、`corepack pnpm -r test`）；root 的 `check`／`check:coverage`／`lint`／`typecheck`／`test`／`build`／`test:e2e` 內部會再呼叫 `pnpm`，而 pnpm 執行 script 時**不會**把自己加進 PATH，未 `corepack enable` 時會以「`pnpm` 不是內部或外部命令」失敗——此時改用 `corepack pnpm -r <script>`（`test:e2e` 則用 `corepack pnpm --filter @flow-gatekeeper/e2e test:e2e`），或先 `corepack enable`。`test:coverage`（直接呼叫 `vitest`）與 `test:mutation`（直接呼叫 `stryker`）不經裸 `pnpm`，`corepack pnpm test:coverage` 即可。`scripts/dev-up.ps1` 同樣呼叫裸 `pnpm`，執行前也要先 `corepack enable`。
 
