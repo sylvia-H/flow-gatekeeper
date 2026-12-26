@@ -3541,7 +3541,7 @@ feature 各自的範圍紀律。記錄在此，待三部曲收尾後再決定是
 
 **Node 26 與相依資安修補**（`fix/20261226-deps-security`，自 `develop` `8241c97`，2026-12-26；變更明細見 `CHANGELOG.md` `[Unreleased]`）：
 
-- **做了什麼**：Node 22 → 26（`.nvmrc` 26.15.1、`engines >=26`、`@types/node ~26`、三份 Dockerfile 改 `node:26.15.1-alpine`）；Node 25 起官方映像不內附 corepack，Dockerfile 改先 `npm install -g corepack@0.37.0`。`mongodb` 6 → 7、`happy-dom` 20 → 21 修 critical／high，其餘以同主版號升級與 `pnpm.overrides` 修補；`mongo` 7.0.43 → 7.0.50、`redis` 7.4.11 → 7.4.12。pnpm 10.34.5 → 10.34.10（同主版號 patch；修內含 `cross-spawn` 的 Windows 指令注入 GHSA-ghv9-86vm-4v8m。GHSA-jg5c-8mvg-5wph 只影響 12.0.0～12.9.x，10.x 不受影響）。
+- **做了什麼**：Node 22 → 26（`.nvmrc` 26.15.1、`engines >=26`、`@types/node ~26`、三份 Dockerfile 改 `node:26.15.1-alpine`）；Node 25 起官方映像不內附 corepack，Dockerfile 改先 `npm install -g corepack@0.37.0`。`mongodb` 6 → 7、`happy-dom` 20 → 21 修 critical／high，其餘以同主版號升級與 `pnpm.overrides` 修補；`mongo` 7.0.43 → 7.0.50、`redis` 7.4.11 → 7.4.12。pnpm 10.34.5 → 10.34.10（同主版號 patch；修 GHSA-288g-9q44-phgg（high，env 佔位符外洩祕密，10.x 影響 >=10.7.0 <10.34.10）與內含 `cross-spawn` 的 Windows 指令注入 GHSA-ghv9-86vm-4v8m。GHSA-jg5c-8mvg-5wph 只影響 12.0.0～12.9.x，10.x 不受影響）。
 - **帶著的 moderate**：`minimatch` 10.x、`glob` 13.x、`cron-parser` 4.x 的修正版都要跨主版號，本次不處理。
 
 **013 UI 全面改版**（SDD feature `013-ui-redesign`，spec／plan／tasks 見 `specs/013-ui-redesign/`；屬 SDD feature 而非維護分支，不列入上表；變更明細見 `CHANGELOG.md` `[2.0.0]`）：
