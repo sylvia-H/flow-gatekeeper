@@ -17,8 +17,8 @@ afterEach(() => {
   resetThemeStateForTest();
   delete document.documentElement.dataset["theme"];
   // 點擊切換會寫入主題偏好；不清掉會讓下一支測試一開始就讀到深色。
-  // Node 26 的實驗性 localStorage 會遮蔽 happy-dom 的實作（寫入無效），所以本機看不出來，
-  // CI 依 .nvmrc 跑 Node 22 時 storage 正常運作才會洩漏。storage 不可用時略過。
+  // vite.config.ts 以 --no-experimental-webstorage 關掉 Node 的實驗性 localStorage，happy-dom 的實作生效、寫入會保留。
+  // storage 不可用時略過。
   try {
     globalThis.localStorage?.removeItem(THEME_STORAGE_KEY);
   } catch {

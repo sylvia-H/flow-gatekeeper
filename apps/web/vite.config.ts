@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 
@@ -10,6 +11,11 @@ if (process.env.VITEST && process.env.NODE_ENV === "production") {
 
 export default defineConfig({
   plugins: [vue()],
+  test: {
+    // Node 25 起預設開啟實驗性 webstorage：未帶 --localstorage-file 時全域 `localStorage` 存在但值是 undefined，
+    // 會遮蔽 happy-dom 的實作（寫入無效），測試忘了清 storage 造成的跨測試洩漏就抓不到。關掉它，讓 happy-dom 生效。
+    execArgv: ["--no-experimental-webstorage"],
+  },
   server: {
     port: 5173,
     proxy: {

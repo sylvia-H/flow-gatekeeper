@@ -10,7 +10,7 @@ services:
   # base image 一律「tag + digest」雙釘：tag 供人讀出版本、digest 保證重建可重現（tag 會被上游重推）。
   # 升版時兩者一起改（digest 取法：docker buildx imagetools inspect <image>:<tag>）。
   redis:
-    image: redis:7.4.11-alpine@sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     # infra 被 OOM kill（例如 AOF rewrite 超出記憶體上限）或意外退出後自動回來；api／worker 的無限重連
     # 只能撐著、救不回 redis 本身。unless-stopped：手動 docker compose stop 後不會被拉起（ADR-002 §7
     # 「拒絕 HA ≠ 不設防」：單實例，但不放任其死亡）。
@@ -63,7 +63,7 @@ services:
     logging: *default-logging
 
   mongo:
-    image: mongo:7.0.43@sha256:9854f7139445d766a9523571d6f047530c45547460ffcf8259eb2bf4264632ca
+    image: mongo:7.0.50@sha256:2e7d41a1f44c2298ee549ab9be485f1e09fc80864b39d55b2a738d7bd8651208
     # 同 redis：意外退出後自動回來，手動 stop 則尊重（ADR-002 §7）。
     restart: unless-stopped
     ports:

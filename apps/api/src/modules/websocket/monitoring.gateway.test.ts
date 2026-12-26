@@ -877,9 +877,10 @@ describe("MonitoringGateway：出口閘門（背壓、授權、違規、連線�
 
   const HUGE_MS = 2 ** 31 - 1;
 
-  /** 以 setImmediate（未被假造）輪詢等待條件成立，不推進 fake 時鐘；上限約 2000 輪。 */
+  /** 以 setImmediate（未被假造）輪詢等待條件成立，不推進 fake 時鐘；上限 4 秒（performance 未被假造）。 */
   async function untilTrue(cond: () => boolean): Promise<void> {
-    for (let i = 0; i < 2_000; i += 1) {
+    const deadline = performance.now() + 4_000;
+    while (performance.now() < deadline) {
       if (cond()) return;
       await new Promise<void>((resolve) => setImmediate(resolve));
     }
@@ -1047,7 +1048,8 @@ describe("MonitoringGateway：入站放大口（API-13：每連線 token bucket�
     const state = internals(gateway).clients.get(client.clientId);
     if (!state) throw new Error("missing state");
     await vi.waitFor(() => expect(state.violations).toBe(3));
-    expect(client.frames.filter(isPong)).toHaveLength(WS_INBOUND_BURST);
+    // server 端計完違規時，pong 可能還在送往 client 的途中。
+    await vi.waitFor(() => expect(client.frames.filter(isPong)).toHaveLength(WS_INBOUND_BURST));
 
     clock += 1_000; // 補 WS_INBOUND_RATE_PER_SEC 則
     client.ws.send(ping);
