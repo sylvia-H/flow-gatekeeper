@@ -126,9 +126,7 @@ commit**，不需逐次徵詢；流程為：
   - `fix(review02): [Batch A] shared logger 遮蔽 Redis 密碼、interval／timer 驗證…`
   - `build(review02): [Batch A] compose 綁定與限流、restart 策略…`
   - `docs(upgrade): 回補升級後的文件矛盾（pnpm 10、SystemMetrics Zod 化…）`
-- **merge 訊息**：`merge(<topic>): 併入 <branch>`，`<topic>` 取能辨識該分支的短名。
-  實例：`merge(fix-review02): 併入 fix/20260927-research-review02`、`merge(upgrade): 併入 upgrade/20260927-tech-stack`、
-  `merge(docs): 併入 docs/20260927-research-review02`。
+- **merge 訊息**：同下節「Merge 回 `develop` 的方式」，照使用者層級 CLAUDE.md「分支、合併與 tag」。
 - **收尾前 MUST 回補真實來源**：「跨 Feature 決策 MUST 回補真實來源」同樣適用於維護分支——merge 回 `develop` 前 MUST 把影響範圍外的決策
   寫進 `README.md`、指南 §15.6「1.0.0 之後的現況摘要」（及相關章節）、`docs/adr-*.md`、`CHANGELOG.md`；只寫在審查報告或 Agent memory 不算落地。
 - **契約變更 MUST 升版**：動到 `packages/contracts` 的 message／payload（WS 或 HTTP）時，MUST 升 `asyncapi.yaml` 的 `info.version`
@@ -149,18 +147,17 @@ commit**，不需逐次徵詢；流程為：
 - **執行步驟**：
   ```bash
   git checkout develop
-  git merge --no-ff <feature-branch>
+  git merge --no-ff -F <訊息檔> <feature-branch>
   git push origin develop
   ```
-- **merge commit 訊息**：MUST 標記 feature 編號與名稱，格式為
-  `merge(<feature>): 併入 <feature-branch>`，例如：
-  `merge(001): 併入 001-foundation-contracts`。
+- **merge commit 訊息**：照使用者層級 CLAUDE.md「分支、合併與 tag」（2026-10-18 起）：標題 `merge: <分支名稱>：<一句話>`，
+  內文條列主要項目與決定。本專案內文的編號來源：feature 編號（`001`…）、指南章節、`docs/adr-*.md`、審查報告的項目編號。
 - 若 `git merge --no-ff` 因故仍判定為 fast-forward 而未產生 merge commit（例如 git 版本
-  差異），MUST 改用 `git merge --no-ff --no-edit` 或確認後手動補一個空 merge commit，
+  差異），MUST 確認後手動補一個 merge commit（訊息同上），
   不得放任 fast-forward 結果留在 `develop` 上。
 - merge 完成後的 push 會改變共享的遠端狀態，SHOULD 先與使用者確認再 push，除非使用者已明確授權。
-- 既有歷史中 006、007 與數個 fix/docs 分支的 merge commit 仍是 git 預設的 `Merge branch '…'`，
-  **不改寫既有 git 歷史**；本規則自此對之後的 merge 生效。
+- 既有歷史中 006、007 與數個 fix/docs 分支的 merge commit 仍是 git 預設的 `Merge branch '…'`，2026-10-18 以前的其餘
+  merge commit 是單行的 `merge(<topic>): 併入 <branch>`，**不改寫既有 git 歷史**；本規則自此對之後的 merge 生效。
 
 ### `main` 的 release 流程
 
@@ -175,9 +172,12 @@ commit**，不需逐次徵詢；流程為：
    或由使用者明確裁決「帶著發布」——後者 MUST 寫進 `CHANGELOG.md` 該版的「相容性注意」，寫明觸發條件與影響，不得只留在報告裡
    （2026-10-18 定案；起因：第三輪審查的 P1 標為「release 前必做」，卻隨 1.1.0、2.0.0 兩次發版出去。使用者層級 CLAUDE.md
    「發版前的未修 findings」有同一條，改其中一份時 grep 另一份同步）。
-2. `git checkout main` → `git merge --no-ff develop`，merge commit 訊息格式為
-   `merge(release): 併入 develop 準備 <版本> 發布`（前例：`merge(release): 併入 develop 準備第一版發布（v1.0.0）`、`merge(release): 併入 develop 準備 1.1.0 發布`）。
-3. 在該 merge commit 上打 annotated tag：`git tag -a X.Y.Z -m "flow-gatekeeper X.Y.Z：<中文摘要>"`——tag **不帶 `v` 前綴**（第一版 tag 原名 `v1.0.0`，已於 2026-09-28 更名為 `1.0.0`；前例：`flow-gatekeeper 1.1.0：三輪審查加固版`）。
+2. `git checkout main` → `git merge --no-ff -F <訊息檔> develop`，訊息照使用者層級 CLAUDE.md「分支、合併與 tag」：
+   標題 `merge: develop：準備 X.Y.Z 發布`，內文條列這一版合進的 feature 與維護分支（2026-10-18 起；之前是單行的
+   `merge(release): 併入 develop 準備 <版本> 發布`，不回頭改）。
+3. 在該 merge commit 上打 annotated tag：`git tag -a X.Y.Z -F <訊息檔>`，名稱**不帶 `v` 前綴**（第一版 tag 原名 `v1.0.0`，已於 2026-09-28 更名為 `1.0.0`），
+   訊息照使用者層級 CLAUDE.md「分支、合併與 tag」：標題 `X.Y.Z：<中文摘要>`，內文條列這一版的變更與押在哪個 commit
+   （2026-10-18 起；`1.0.0`–`2.0.0` 的 annotation 是單行的 `flow-gatekeeper X.Y.Z：…`，不回頭改）。
 4. 建立 GitHub Release（對應 tag），上傳 demo 影片等二進位資產；README「端到端操作 Demo」的連結指向
    `releases/download/<影片所屬版本>/flow-gatekeeper-demo.mp4`（指向影片**實際所屬**的 release，不必每版重錄——1.1.0 未重錄，連結維持指向 `1.0.0`）、海報圖指向 `raw/main/docs/demo/...`——重錄 demo、tag 更名或搬移資產時
    MUST 同步更新這兩個連結，避免 README 指到不存在的資產。

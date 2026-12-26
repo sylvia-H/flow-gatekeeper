@@ -405,7 +405,7 @@ git checkout -b 002-realtime-gateway-history
 
 不要像 `git checkout -b 001 ... && git checkout -b 002 ...` 連續執行——那會把 002 疊在 001 上、003 疊在 002 上，變成堆疊分支。Spec Kit 會依分支與 spec 資料夾協作；不要在同一個 branch 混多個大 feature。
 
-> **提醒（現行規範，以 `CLAUDE.md` 為準）**：上面與各 feature 章節末的範例指令寫 `git checkout main`／`git merge <branch>`，是起草時的寫法；現行做法是**從 `develop` 開 branch**，驗收後以 `git merge --no-ff <feature-branch>` 併回 `develop`，merge commit 訊息 MUST 為 `merge(<feature>): 併入 <feature-branch>`。歷史上 006、007 與數個 fix/docs 分支的 merge commit 仍是 git 預設的 `Merge branch '…'`——**不改寫既有 git 歷史**，只要求之後的 merge 遵守格式。
+> **提醒（現行規範，以 `CLAUDE.md` 為準）**：上面與各 feature 章節末的範例指令寫 `git checkout main`／`git merge <branch>`，是起草時的寫法；現行做法是**從 `develop` 開 branch**，驗收後以 `git merge --no-ff <feature-branch>` 併回 `develop`，merge commit 訊息照使用者層級 CLAUDE.md「分支、合併與 tag」（2026-10-18 起：標題 `merge: <分支名稱>：<一句話>`、內文條列）。歷史上 006、007 與數個 fix/docs 分支的 merge commit 仍是 git 預設的 `Merge branch '…'`，2026-10-18 以前的其餘是單行的 `merge(<feature>): 併入 <feature-branch>`——**不改寫既有 git 歷史**，只要求之後的 merge 遵守格式。
 
 ---
 
