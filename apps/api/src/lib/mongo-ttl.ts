@@ -118,8 +118,9 @@ function hasWriteConcernError(err: unknown): boolean {
  * 文件過大）——都是同一批重送也必定再失敗的終局錯誤，重試只會每秒重送同一批直到永遠。
  * `rejected` 為這批中未寫入的筆數（重複鍵 11000 視為已寫入）。
  *
- * driver 6.x 的 `insertMany` 內部走 `bulkWrite`：連網路／選址失敗也會被包成
+ * mongodb 7 的 `insertMany` 內部走 `bulkWrite`：insert 途中的錯誤（含網路錯誤）會被包成
  * `MongoBulkWriteError`，帶**空的** `writeErrors: []`，原始錯誤放在 `errorResponse`。
+ * 連線前的選址失敗則直接丟裸的 `MongoServerSelectionError`，一樣分類為 transient。
  * 空陣列代表 server 根本沒有逐筆判定，不能當成毒批次——要拆開看原始錯誤才分得出能否重試。
  *
  * write concern 失敗（replica set 下 `w: majority` 逾時等）也是 `writeErrors: []`，但語意相反：
